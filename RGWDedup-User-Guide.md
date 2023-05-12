@@ -411,104 +411,116 @@ chunk object의 reference 개수가 MAX_CHUNK_REF_SIZE가 되면 이 chunk에 �
 
 결과적으로 해당 chunk의 reference 개수는 MAX_CHUNK_REF_SIZE는 이 이상 늘어나지 않는다.
 
+# 5. Monitoring RGWDedup with Prometheus - Grafana
+본 챕터에서는 Cephadm가 배포한 Prometheus 및 Grafana를 통해 RGWDedup을 모니터링 할 때 필요한 단계에 대해 기술한다.
+
+만약 [Ceph MGR에서 별도로 연동한 Prometheus](https://docs.ceph.com/en/quincy/mgr/prometheus/) 및 Grafana가 있다면, Grafana에 7번 항목의 dashboard.json 항목을 import하여 새로운 dashboard를 만들거나, 기존 "RGW Overview" dashboard의 json에 override하면 된다.
+
+### 5.1 cephadm으로 배포 시 grafana가 잘 배포되었는지 확인
+```
+#cephadm shell 안에서
+ 
+root@dskbd015:/# ceph orch ls
+NAME               PORTS          RUNNING   REFRESHED   AGE  PLACEMENT
+alertmanager       ?:9093,9094        1/1   4m ago      8m   count:1
+crash                                 1/1   4m ago      8m   *
+grafana            ?:3000             1/1   4m ago      8m   count:1
+mgr                                   1/2   4m ago      8m   count:2
+mon                                   1/5   4m ago      8m   count:5
+node-exporter      ?:9100             1/1   4m ago      8m   *
+osd                                     3   4m ago      -    <unmanaged>
+prometheus         ?:9095             1/1   4m ago      8m   count:1
+rgw.ydgtestrgw     ?:80               1/1   4m ago      6m   count:1
+ 
+ 
+root@dskbd015:/# ceph orch ps
+NAME                            HOST      PORTS        STATUS         REFRESHED  AGE  MEM USE  MEM LIM  VERSION    IMAGE ID      CONTAINER ID 
+alertmanager.dskbd015           dskbd015  *:9093,9094  running (13m)     9m ago  13m    15.4M        -  0.23.0     ba2b418f427c  17e7585ede38 
+crash.dskbd015                  dskbd015               running (13m)     9m ago  13m    6951k        -  17.2.9999  5a0b41ab5c83  94127e6f29a3 
+grafana.dskbd015                dskbd015  *:3000       running (13m)     9m ago  13m    47.9M        -  8.3.5      dad864ee21e9  31dd70aafc9d 
+mgr.dskbd015.ljpkzo             dskbd015  *:9283       running (14m)     9m ago  14m     424M        -  17.2.9999  5a0b41ab5c83  25d392e4aaec 
+mon.dskbd015                    dskbd015               running (14m)     9m ago  14m    39.2M    2048M  17.2.9999  5a0b41ab5c83  e05b668867bd 
+node-exporter.dskbd015          dskbd015  *:9100       running (13m)     9m ago  13m    28.7M        -  1.3.1      1dbe0e931976  00c43047cc48 
+osd.0                           dskbd015               running (11m)     9m ago  11m    41.4M     114G  17.2.9999  5a0b41ab5c83  bb3c8b5321d9 
+osd.1                           dskbd015               running (10m)     9m ago  10m    42.0M     114G  17.2.9999  5a0b41ab5c83  acad050cbbbf 
+osd.2                           dskbd015               running (10m)     9m ago  10m    38.1M     114G  17.2.9999  5a0b41ab5c83  85a5dbf69f8c 
+prometheus.dskbd015             dskbd015  *:9095       running (13m)     9m ago  13m    61.1M        -  2.33.4     514e6a882f6e  29c258153e17 
+rgw.ydgtestrgw.dskbd015.lsfwnf  dskbd015  *:80         running (9m)      9m ago   9m    15.8M        -  17.2.9999  5a0b41ab5c83  5c058dceb38a
+```
+
+### 5.2. grafana가 뜬 노드에 ssh로 접근
+```
+root@dskbd015:/# ssh root@dskbd015
+```
+
+### 5.3. 컨테이너 명령으로 grafana 컨테이너가 잘 떠있는지 확인 (docker ps, podman ps, ...)
+```
+root@dskbd015:~/ydg/ceph/build# docker ps
+CONTAINER ID   IMAGE                                     COMMAND                  CREATED          STATUS          PORTS                                       NAMES
+5c058dceb38a   10.10.40.35:5000/ydgtestimage             "/usr/bin/radosgw -n…"   14 minutes ago   Up 14 minutes                                               ceph-12341234-1234-1234-1234-123412341234-rgw-ydgtestrgw-dskbd015-lsfwnf
+85a5dbf69f8c   10.10.40.35:5000/ydgtestimage             "/usr/bin/ceph-osd -…"   14 minutes ago   Up 14 minutes                                               ceph-12341234-1234-1234-1234-123412341234-osd-2
+acad050cbbbf   10.10.40.35:5000/ydgtestimage             "/usr/bin/ceph-osd -…"   15 minutes ago   Up 15 minutes                                               ceph-12341234-1234-1234-1234-123412341234-osd-1
+bb3c8b5321d9   10.10.40.35:5000/ydgtestimage             "/usr/bin/ceph-osd -…"   15 minutes ago   Up 15 minutes                                               ceph-12341234-1234-1234-1234-123412341234-osd-0
+31dd70aafc9d   quay.io/ceph/ceph-grafana:8.3.5           "/bin/sh -c 'grafana…"   17 minutes ago   Up 17 minutes                                               ceph-12341234-1234-1234-1234-123412341234-grafana-dskbd015
+17e7585ede38   quay.io/prometheus/alertmanager:v0.23.0   "/bin/alertmanager -…"   17 minutes ago   Up 17 minutes                                               ceph-12341234-1234-1234-1234-123412341234-alertmanager-dskbd015
+29c258153e17   quay.io/prometheus/prometheus:v2.33.4     "/bin/prometheus --c…"   17 minutes ago   Up 17 minutes                                               ceph-12341234-1234-1234-1234-123412341234-prometheus-dskbd015
+1f4b5bea370a   10.10.40.35:5000/ydgtestimage             "bash"                   18 minutes ago   Up 18 minutes                                               goofy_pare
+00c43047cc48   quay.io/prometheus/node-exporter:v1.3.1   "/bin/node_exporter …"   18 minutes ago   Up 18 minutes                                               ceph-12341234-1234-1234-1234-123412341234-node-exporter-dskbd015
+94127e6f29a3   10.10.40.35:5000/ydgtestimage             "/usr/bin/ceph-crash…"   18 minutes ago   Up 18 minutes                                               ceph-12341234-1234-1234-1234-123412341234-crash-dskbd015
+25d392e4aaec   10.10.40.35:5000/ydgtestimage             "/usr/bin/ceph-mgr -…"   18 minutes ago   Up 18 minutes                                               ceph-12341234-1234-1234-1234-123412341234-mgr-dskbd015-ljpkzo
+e05b668867bd   10.10.40.35:5000/ydgtestimage             "/usr/bin/ceph-mon -…"   18 minutes ago   Up 18 minutes                                               ceph-12341234-1234-1234-1234-123412341234-mon-dskbd015
+80a48edbabc8   registry                                  "/entrypoint.sh /etc…"   28 hours ago     Up 28 hours     0.0.0.0:5000->5000/tcp, :::5000->5000/tcp   ydgregistry
+```
+
+### 5.4. Grafana Admin 계정을 생성하여 dashboard 변경 가능하도록 설정
+```
+vi /var/lib/ceph/{Ceph fsid}/grafana.{Hostname}/etc/grafana/grafana.ini
+ 
+(ex. vi /var/lib/ceph/12341234-1234-1234-1234-123412341234/grafana.dskbd015/etc/grafana/grafana.ini)
+ 
+# This file is generated by cephadm.
+[users]
+  default_theme = light
+[auth.anonymous]
+  enabled = true
+  org_name = 'Main Org.'
+  org_role = 'Viewer'
+[server]
+  domain = 'bootstrap.storage.lab'
+  protocol = https
+  cert_file = /etc/grafana/certs/cert_file
+  cert_key = /etc/grafana/certs/cert_key
+  http_port = 3000
+  http_addr =
+[snapshots]
+  external_enabled = false
+[security]
+  disable_initial_admin_creation = false          # disable admin creation을 true에서 false로 변경
+  admin_password = 1234                           # Grafana admin user의 password를 추가
+  cookie_secure = true
+  cookie_samesite = none
+  allow_embedding = true
+ 
+# 변경 후 vi 저장 및 종료
+```
+
+### 5.5. Grafana configuration 값 적용
+```
+root@dskbd015:~/ydg/ceph/build# systemctl restart ceph-12341234-1234-1234-1234-123412341234@grafana.dskbd015.service
+```
+
+### 5.6. 웹 브라우저 접속 후 admin 계정으로 로그인
+```
+URL: https://{Grafana_Host_IP}:3000/login
 
+Username: admin
+Password: 1234
+```
 
+### 5.7. Create Dashboard로에서 dashboard.json import
+dashboard.json → 파일은 별도로 전달
 
+# Appendix. Limitations & Known Issuses
+  - OSD(RADOS) layer에서의 bug: evict 된 데이터의 reference count 정보 (xattr)만 읽어도 data promote가 일어남 → 아직 Ceph upstream에 merge되지 않았지만, release 브랜치에는 fix 적용
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  - Base pool에 너무 많은 중복되는 데이터가 cold pool의 한 chunk를 가리키고 있는 경우(극한의 예로 0-fill data), 일정 수 이상의 chunk를 가리키지 못하게 제한하고 있다. 이는 cold pool의 한 object에 너무 많은 reference manifest가 쌓여 manifest operation의 latency가 길어져 stuck되는것을 막기 위함이다.
