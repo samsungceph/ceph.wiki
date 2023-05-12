@@ -275,7 +275,7 @@ docker push 10.10.40.35:5000/ydgtestimage
 ### 2.2.1. Cephadm 준비
 cephadm 파일을 배포할 노드에 받아두고, 권한 설정을 한다. → 파일은 별도로 전달
 
-* 특정(quincy) branch 혹은 main branch에서 cephadm을 wget 혹은 curl로 받는 것은 stable 하지 않기 때문에, 특정 시점의 cephadm에서 테스트해야 함. (cephadm과 ceph 버전이 일치하여 문제없이 돌아가는 것은 특정 tag만 보장됨)
+*특정(quincy) branch 혹은 main branch에서 cephadm을 wget 혹은 curl로 받는 것은 stable 하지 않기 때문에, 특정 시점의 cephadm에서 테스트해야 함. (cephadm과 ceph 버전이 일치하여 문제없이 돌아가는 것은 특정 tag만 보장됨)
 
 ```
 chmod +x cephadm
@@ -300,9 +300,11 @@ ctrl + p + q 를 통해 detach 할 수 있고, 추후 cephadm이 있는 노드�
 
 ### 2.2.4. Ceph RADOS cluster 배포
 RADOS 배포는 배포하고자 하는 환경(node 수, osd 수 등)에 따라 달라지기 때문에 환경에 따라 ceph orch 혹은 MGR dashboard frontend를 통해 적절히 배포한다.
+
 기본적으로 만족하여야 하는 조건들은 다음과 같다.
 - MON 수: 3개 이상의 MON을 다른 노드에 띄워 PAXOS quorum을 유지하여야 한다.
 - OSD 수 및 failure domain: default crush rule은 failure domain이 node이고, default pool size가 3이기 때문에 3개의 노드에 각각 OSD가 존재하여야 한다.
+
 *만약 해당 조건을 만족하지 못한다면, ceph config로 default crush rule, pool의 min_size default 값, 이미 존재하는 pool의 min_size와 crush_rule을 변경해야지 RGW 인스턴스가 생성되고 RGWDedup이 사용할 cold pool을 생성할 수 있다.
 
 ### 2.2.5. Ceph RGW 배포
