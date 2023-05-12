@@ -327,7 +327,7 @@ RGWDedup에서 사용되는 Parameter는 다음과 같다.
 
 Parameter | Description | Value Range | Default Value
 -- | -- | -- | --
-rgw_dedup_start | RGWDedup 기능 동작 | bool(true \| false) | false
+rgw_enable_dedup_threads | RGWDedup 기능 동작 | bool(true \| false) | false
 rgw_dedup_chunk_algo | Object 데이터를 Chunk로 나누는 알고리즘 | string(fastcdc \| fixed) | fastcdc
 rgw_dedup_chunk_size | Chunk의 크기(Bytes) | int[4, 4194304‬] | 16384
 rgw_dedup_fp_algo | Chunk Data에 대응하는 Object ID 계산 알고리즘 | string(sha1 \| sha256 \| sha512) | sha1
@@ -339,12 +339,12 @@ rgw_dedup_cold_pool_name(TODO) | Chunk / Cold object가 저장될 Ceph pool 이�
 
 해당 configuration은 ceph configuration이며, ceph config set 혹은 Dashboard를 통해 설정할 수 있다.
 
-RGW가 정상적으로 실행되고 있는 상태에서 RGWDedup에 관련한 ceph config를 설정한 후(Default value 권장), rgw_dedup_start 값을 true로 바꾸면 RGWDedup이 실행되며 RGW에 저장된 데이터에 대해 deduplication을 시작한다.
+RGWDedup에 관련한 ceph config를 설정한 후(Default value 권장), rgw_enable_dedup_threads 값을 true로 바꾼 후 RGW 인스턴스를 실행시키면 RGWDedup이 실행되며, RGW에 저장된 데이터에 대해 deduplication을 자동으로 시작한다.
 
 이 때, "default-cold-pool"이라는 이름을 가진 pool이 생성되며, 만약 기존에 해당 이름의 pool이 존재하면 그 pool을 그대로 사용한다.
 
 ## 3.2. RGWDedup Start
-3.1. 에서 parameter 세팅을 완료하고 rgw_dedup_start를 true로 세팅하면, RGWDedupWorker가 rgw_dedup_threshold 이상으로 중복된 chunk에 대해 deduplication을 수행한다.
+3.1. 에서 parameter 세팅을 완료하고 rgw_enable_dedup_thread를 true로 세팅한 상태로 RGW 인스턴스를 생성하면 RGWDedupWorker가 rgw_dedup_threshold 이상으로 중복된 chunk에 대해 deduplication을 수행한다.
 
 Base pool(RGW Zone Placement에 따라 결정됨)에 있는 RADOS object(RGW object의 일부)를 chunk로 쪼갠 후, rgw_dedup_threshold 수 이상으로 중복되는 Chunk가 있는지 확인한다.
   - 발견되면 cold pool에 chunk object를 생성하고, 기존 base pool의 RADOS object에서 set-chunk를 한 후 해당 데이터를 evict한다.
