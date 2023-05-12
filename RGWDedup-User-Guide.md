@@ -43,7 +43,7 @@ cp -r /tmp/release/Ubuntu/pool/main/c/ceph .
 
 ### 2.1.5. 디렉터리에 Dockerfile 생성
 공식 Ceph image와 다르게 컨테이너 base image를 ubuntu로 사용한다.
-Dockerfile
+<details><summary>Dockerfile</summary>
 ```
 # CEPH DAEMON BASE IMAGE
  
@@ -251,6 +251,7 @@ RUN \
           etcd-client \
           s3cmd
 ```
+</details>
 
 ### 2.1.6. Docker build
 ```
