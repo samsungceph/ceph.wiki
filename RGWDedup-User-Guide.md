@@ -376,6 +376,7 @@ Ceph Cluster 전체를 구성해 두고, RGWDedup을 운영하기 위해 다음�
 이 챕터에서는 RGWDedup이 어떤 테스트를 수행하였는지 명시한다.
 
 ## 4.1. Unit Test (test_rgw_dedup.cc)
+Unit test는 RGWDedup 내부 모듈 별로 역할에 따라 test scenario를 수행한다.
 ### 4.1.1. FPManager
 * 역할: fingerprint를 저장해 DedupWorker가 chunk의 중복을 판단하는데 참조한다.
 * Test scenario
@@ -383,13 +384,6 @@ Ceph Cluster 전체를 구성해 두고, RGWDedup을 운영하기 위해 다음�
         - 지정된 FPMap의 memory limit 이상으로 fp value를 추가했을 때, FPManager가 entry eviction을 수행해 limit 이하의 memory 사용량을 유지하는지 확인
     + Multi-threaded 환경 fpmanager test
         - Multi-thread 환경에서 fpmanager에 fingerprint를 add, find 할 때 fp count의 atomicity를 확인한다.
-
-### 4.1.2. RGWDedupManager
-* 역할: Multi_RGWDedup 실행을 위한 RGW id 인식 및 DedupWorker와 ChunkScrubWorker가 주기적으로 실행되도록 관리한다.
-
-
-### 4.1.2. Sharding
-RGWDedup은 RGW daemon 개수와 worker의 개수에 따라 shard 개수가 정해진다. 다양한 개수의 RGW daemon과 worker 개수의 환경에서 각각의 RGWDedup이 처리할 rados object의 개수가 균등하게 분배 되는지 확인 한다.
 
 ## 4.2. Integration Test (rgw_dedup_integration_test.py)
 ### 4.2.1. Deduplication Test
