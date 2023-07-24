@@ -393,6 +393,18 @@ Unit test는 RGWDedup 내부 모듈 별로 역할에 따라 test scenario를 수
     + dedup scrub ratio test
         - dedup_scrub_ratio에 맞게 dedup worker와 scrub worker가 실행 되는지 test한다.
 
+### 4.1.3. RGWDedupWorker
+* 역할: Object를 scan해 중복이 많은 chunk를 dedup 하거나 중복이 없는 object는 archiving 한다.
+* Test scenario
+    + Dedup test
+        - 중복이 있는 chunk가 cold pool에 chunk dedup 되었고, 중복이 없는 데이터는 dedup이 되지 않았음을 확인한다.
+    + Archiving test
+        - 중복이 없는 데이터가 archiving 된 후 cold object의 reference 확인한다.
+    + Data consistency test
+        - Dedup 전 object와 dedup 후 chunk object들이 같은 content를 가지고 있음을 확인한다.
+    + Multiple placement policy test (multiple base-pool)
+        - 다수의 placement policy가 존재할 때 각 data pool의 object들이 cold pool로 dedup 또는 migration이 잘 되는지 확인한다. cold object의 reference를 확인해 base pool 정보를 확인하고, src object의 pool을 알 수 있다. 각 base pool에 생성된 데이터는 인위적으로 생성한 (dedup 동작이 예측 가능한) object이다.
+    + Chunk reference size test
 
 
 ## 4.2. Integration Test (rgw_dedup_integration_test.py)
