@@ -385,6 +385,16 @@ Unit test는 RGWDedup 내부 모듈 별로 역할에 따라 test scenario를 수
     + Multi-threaded 환경 fpmanager test
         - Multi-thread 환경에서 fpmanager에 fingerprint를 add, find 할 때 fp count의 atomicity를 확인한다.
 
+### 4.1.2. RGWDedupManager
+* 역할: Multi-RGWDedup 실행을 위한 RGW id 인식 및  DedupWorker와 ChunkScrubWorker가 주기적으로 실행되도록 관리한다.
+* Test scenario
+    + Service dump parsing test
+        - service dump (Ceph cluster daemon info)에서 실행 중인 RGW daemon의 개수와 실행 중인 RGW의 id를 올바르게 추출할 수 있는지 확인한다.
+    + dedup scrub ratio test
+        - dedup_scrub_ratio에 맞게 dedup worker와 scrub worker가 실행 되는지 test한다.
+
+
+
 ## 4.2. Integration Test (rgw_dedup_integration_test.py)
 ### 4.2.1. Deduplication Test
 0-fill 파일을 만든 후, RGW object로 업로드 한다.
