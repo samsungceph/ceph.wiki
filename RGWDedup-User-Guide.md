@@ -373,22 +373,31 @@ Ceph Cluster 전체를 구성해 두고, RGWDedup을 운영하기 위해 다음�
 * Pool이 가득 차면 I/O가 멈추고, 또 OSD가 nearfull이 나는 상황을 대비하여 Base pool과 cold pool는 최대 70~80% 내에서 사용하는 것을 권장한다.
 
 # 4. Tests
-이 챕터에서는 개발한 기능에 대해 어떤 테스트를 어떻게 하고 있는지 기술한다.
+이 챕터에서는 RGWDedup이 어떤 테스트를 수행하였는지 명시한다.
 
 ## 4.1. Unit Test (test_rgw_dedup.cc)
 ### 4.1.1. FPManager
-FPManager 모듈의 기본적인 fingerprint add, fingerprint find, fp_map reset 함수에 대한 동작 및 edge case에 대한 test를 수행한다.
+* 역할: fingerprint를 저장해 DedupWorker가 chunk의 중복을 판단하는데 참조한다.
+* Test scenario
+    + FPMap entry stress test
+        - 지정된 FPMap의 memory limit 이상으로 fp value를 추가했을 때, FPManager가 entry eviction을 수행해 limit 이하의 memory 사용량을 유지하는지 확인
+    + Multi-threaded 환경 fpmanager test
+        - Multi-thread 환경에서 fpmanager에 fingerprint를 add, find 할 때 fp count의 atomicity를 확인한다.
 
-### 4.1.2. Sharding (TODO)
+### 4.1.2. RGWDedupManager
+* 역할: Multi_RGWDedup 실행을 위한 RGW id 인식 및 DedupWorker와 ChunkScrubWorker가 주기적으로 실행되도록 관리한다.
+
+
+### 4.1.2. Sharding
 RGWDedup은 RGW daemon 개수와 worker의 개수에 따라 shard 개수가 정해진다. 다양한 개수의 RGW daemon과 worker 개수의 환경에서 각각의 RGWDedup이 처리할 rados object의 개수가 균등하게 분배 되는지 확인 한다.
 
 ## 4.2. Integration Test (rgw_dedup_integration_test.py)
-### 4.2.1. Deduplication Test (In Progress)
+### 4.2.1. Deduplication Test
 0-fill 파일을 만든 후, RGW object로 업로드 한다.
 
 그 후, base pool과 cold pool에 object가 존재하는지 확인하고, base pool의 chunk들이 cold pool의 하나의 chunk object를 가리키는지 reference 확인하여 deduplication 동작을 확인한다.
 
-### 4.2.2. Migration Test (In Progress)
+### 4.2.2. Migration Test
 random 파일을 만든 후, RGW object로 업로드 한다.
 
 그 random 파일에는 중복된 chunk가 없기 때문에, 그 rados object가 통째로 base pool에서 cold pool로 evict 된 것을 확인한다.
@@ -398,17 +407,17 @@ False-positive 기반의 reference management를 하는 Ceph에서 metadata obje
 
 본 test 에서는 RGWDedup이 metadata object와 chunk object 사이에 발생한 reference mismatch를 발견하고, 올바르게 수정할 수 있는지 확인한다.
 
-### 4.2.4. Data consistency Test (TODO)
+### 4.2.4. Data consistency Test
 Dedup을 하기 전 object의 content와 dedup을 하고 난 후 object가 분산 되었지만 동일한 content를 포함하고 있다는 것을 확인한다. 
 
-### 4.2.5. Multi-placement-policy Test (TODO)
+### 4.2.5. Multi-placement-policy Test
 다수의 placement policy (bucket의 object가 저장될 data pool) 가 존재할 때 각 data pool에 있는 object들이 cold pool로 dedup 또는 migration이 잘 되는지 확인한다.
 
-## 4.3. Stress Test (TODO)
-### 4.3.1. FPMap entry stress test (TODO)
+## 4.3. Stress Test
+### 4.3.1. FPMap entry stress test
 FPManager에 서로 다른 entry를 FPManager memory limit 이상으로 추가하였을 때, FPManager가 entry eviction 수행하여 균일한 memory 사용량을 유지하는지 확인한다.
 
-### 4.3.2. Chunk reference limitation test (TODO)
+### 4.3.2. Chunk reference limitation test
 Chunk object의 중복이 너무 많아지면 발생하는 문제에 잘 대응하는지 확인한다.
 
 특정 chunk에 대해 중복이 MAX_CHUNK_REF_SIZE (10,000)개 이상 base pool에 저장이 되어 있는 상태에서 dedup을 시도한다.
